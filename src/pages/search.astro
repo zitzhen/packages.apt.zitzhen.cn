@@ -1,0 +1,150 @@
+---
+/**
+ * Search page.
+ *
+ * This is the only page that loads a search index. Pagefind scans the built HTML
+ * and produces a static index, so search works without a server and without
+ * shipping a query engine on every other page.
+ *
+ * The field is prefilled from `?q=` so the header form works with JavaScript
+ * disabled: submitting it lands here with the query in the URL, and the page
+ * shows the query plus a link to browse by section.
+ */
+import Base from '../layouts/Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import { strings } from '../lib/i18n';
+---
+
+<Base
+  title={strings.searchTitle}
+  description="Search the packages published by this apt repository."
+  noindex
+>
+  <Breadcrumb items={[{ href: '/', label: 'Packages' }, { label: strings.nav.search }]} />
+
+  <h1>{strings.searchTitle}</h1>
+
+  <form action="/search/" method="get" role="search" style="display: flex; gap: var(--space-2); max-width: 34rem; margin-block-end: var(--space-4);">
+    <label class="sr-only" for="q">Search packages</label>
+    <input id="q" name="q" type="search" autocomplete="off" style="flex: 1 1 auto;" autofocus />
+    <button type="submit">{strings.search}</button>
+  </form>
+
+  <div id="results" data-pagefind-ignore>
+    <p class="muted" id="status">{strings.searchPrompt}</p>
+  </div>
+
+  <noscript>
+    <div class="notice">
+      <p>
+        Search needs JavaScript. You can still browse
+        <a href="/stable/">all packages</a> or
+        <a href="/browse/">by section</a>.
+      </p>
+    </div>
+  </noscript>
+
+  <script>
+    import { strings } from '../lib/i18n';
+
+    const params = new URLSearchParams(window.location.search);
+    const query = (params.get('q') ?? '').trim();
+
+    const input = document.querySelector<HTMLInputElement>('#q');
+    const status = document.querySelector<HTMLElement>('#status');
+    const results = document.querySelector<HTMLElement>('#results');
+
+    if (input && query) input.value = query;
+
+    /**
+     * Render results as plain DOM rather than an HTML string.
+     *
+     * Pagefind returns excerpts with its own `<mark>` markup; building nodes
+     * keeps that markup while everything else stays text, so a package named
+     * `<script>` cannot execute.
+     */
+    async function run(): Promise<void> {
+      if (!results || !status) return;
+
+      if (!query) {
+        status.textContent = strings.searchPrompt;
+        results.replaceChildren(status);
+        return;
+      }
+
+      status.textContent = 'Searching…';
+
+      try {
+        // Imported lazily so the index is only fetched on this page.
+        const pagefindUrl = '/pagefind/pagefind.js';
+        const pagefind = await import(/* @vite-ignore */ pagefindUrl);
+        await pagefind.options({ excerptLength: 30 });
+
+        const search = await pagefind.search(query);
+        const items = await Promise.all(search.results.slice(0, 25).map((r: any) => r.data()));
+
+        if (items.length === 0) {
+          status.textContent = strings.searchNoResults;
+          results.replaceChildren(status);
+          return;
+        }
+
+        const heading = document.createElement('p');
+        heading.className = 'muted';
+        heading.textContent = `${items.length} ${strings.searchResultsFor} “${query}”`;
+
+        const list = document.createElement('ul');
+        list.className = 'search-results';
+
+        for (const item of items) {
+          const li = document.createElement('li');
+
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.className = 'pkg-name';
+          link.textContent = item.meta?.title ?? item.url;
+          li.append(link);
+
+          if (item.excerpt) {
+            const excerpt = document.createElement('p');
+            excerpt.className = 'muted';
+            excerpt.style.margin = '0.15rem 0 0';
+            excerpt.style.fontSize = '0.86rem';
+            // Pagefind escapes the source text and only adds <mark> tags.
+            excerpt.innerHTML = item.excerpt;
+            li.append(excerpt);
+          }
+
+          list.append(li);
+        }
+
+        results.replaceChildren(heading, list);
+      } catch (error) {
+        // A missing index (for example, running `astro dev`) should say so
+        // rather than leaving "Searching…" on screen forever.
+        status.textContent =
+          'Search is unavailable. The search index is generated at build time.';
+        console.error(error);
+      }
+    }
+
+    void run();
+  </script>
+
+  <style>
+    .search-results {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .search-results li {
+      padding-block: var(--space-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-results li:last-child {
+      border-bottom: 0;
+    }
+  </style>
+</Base>

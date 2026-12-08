@@ -1,0 +1,98 @@
+---
+/**
+ * About page.
+ *
+ * Explains what the repository is and how a package gets here, because a reader
+ * landing on a package page has no other way to learn that these are built from
+ * upstream GitHub repositories rather than mirrored from a distribution.
+ */
+import Base from '../layouts/Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import { allPackages, allSources, loadSummary, totals } from '../lib/data';
+import { formatBytes, formatGeneratedAt, formatReleaseDate } from '../lib/format';
+import { strings } from '../lib/i18n';
+
+const source = allSources()[0];
+const packages = allPackages();
+const stats = totals();
+const withProvenance = packages.filter((pkg) => pkg.build?.upstream).length;
+const baseUrl = source.url.replace(/\/$/, '');
+const summary = loadSummary();
+---
+
+<Base
+  title={strings.about.title}
+  description={`What the ${source.label} package repository contains and how its packages are built.`}
+>
+  <Breadcrumb items={[{ href: '/', label: 'Packages' }, { label: strings.nav.about }]} />
+
+  <h1>{strings.about.title}</h1>
+  <p class="lede">
+    {source.release.description || `${source.label} packages`}
+  </p>
+
+  <h2>What this is</h2>
+  <p>
+    An apt repository of {stats.packages} packages maintained by
+    {source.release.origin || source.label}. Each one is built from an upstream
+    GitHub project, packaged as an <code>amd64</code> <code>.deb</code>, and
+    served over HTTPS from <a href={baseUrl}>{baseUrl}</a>.
+  </p>
+  <p>
+    This site is a browsable front end for that repository. It is rebuilt from the
+    repository's own indexes and the packages themselves — nothing here is
+    hand-maintained, so the site cannot drift from what apt actually serves.
+  </p>
+
+  <h2>Repository</h2>
+  <table class="meta">
+    <tbody>
+      <tr><th scope="row">{strings.misc.repository}</th><td><a href={baseUrl}>{baseUrl}</a></td></tr>
+      <tr><th scope="row">{strings.misc.origin}</th><td>{source.release.origin || '—'}</td></tr>
+      <tr><th scope="row">{strings.misc.label}</th><td>{source.release.label || '—'}</td></tr>
+      <tr><th scope="row">{strings.misc.suite}</th><td class="mono">{source.suite}</td></tr>
+      <tr><th scope="row">{strings.misc.component}</th><td class="mono">{source.component}</td></tr>
+      <tr><th scope="row">{strings.misc.architecture}</th><td class="mono">{source.arch}</td></tr>
+      <tr><th scope="row">{strings.misc.releaseDate}</th><td>{formatReleaseDate(source.release.date)}</td></tr>
+      <tr><th scope="row">Packages index SHA256</th><td><code style="font-size: 0.78rem;">{source.release.indexSha256}</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Contents</h2>
+  <dl class="stats">
+    <div><dt>Packages</dt><dd>{stats.packages}</dd></div>
+    <div><dt>Sections</dt><dd>{stats.sections}</dd></div>
+    <div><dt>Total size</dt><dd>{formatBytes(stats.bytes)}</dd></div>
+    <div><dt>With build provenance</dt><dd>{withProvenance}</dd></div>
+  </dl>
+
+  <h2>How a package gets here</h2>
+  <ol>
+    <li>
+      An upstream GitHub repository containing a <code>debian/</code> directory is
+      added to the build manifest.
+    </li>
+    <li>
+      A CI run clones it, installs the build dependencies, and runs
+      <code>dpkg-buildpackage</code> to produce an <code>amd64</code> binary package.
+    </li>
+    <li>
+      The indexes (<code>Packages</code>, <code>Release</code>,
+      <code>InRelease</code>) are generated and signed, then everything is
+      published to object storage.
+    </li>
+  </ol>
+  <p>
+    Each build archives its log under
+    <a href={`${baseUrl}/log/`}>{baseUrl}/log/</a>, which is where the
+    "build provenance" block on a package page gets its commit and run link.
+  </p>
+
+  <h2>About this data</h2>
+  <p>
+    Collected <time datetime={summary.generatedAt}>{formatGeneratedAt(summary.generatedAt)}</time>.
+    The page lists are generated from <code>data/packages.json</code>, which is
+    produced by reading the repository's <code>Packages</code> index and the
+    packages themselves.
+  </p>
+</Base>

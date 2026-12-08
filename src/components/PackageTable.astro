@@ -20,9 +20,9 @@ interface Props {
 
 const { packages, showSection = true, caption } = Astro.props;
 
-// Links always go through the source the record came from, so a future
-// multi-source site keeps working without touching this component.
-const hrefFor = (pkg: PackageRecord) => `/${pkg.source}/${pkg.name}/`;
+// Routes are grouped by suite, not by source id, so a URL stays meaningful to a
+// reader ("the stable suite") rather than leaking an internal identifier.
+const hrefFor = (pkg: PackageRecord) => `/${pkg.suite}/${pkg.name}/`;
 ---
 
 <div class="table-scroll">

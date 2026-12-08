@@ -1,0 +1,19 @@
+---
+/**
+ * Not found.
+ *
+ * Static hosts serve this file for unknown paths. It keeps the site header, so a
+ * visitor who mistyped a package name can search immediately instead of going
+ * back.
+ */
+import Base from '../layouts/Base.astro';
+import { strings } from '../lib/i18n';
+---
+
+<Base title={strings.misc.notFoundTitle} description="Page not found" noindex>
+  <h1>{strings.misc.notFoundTitle}</h1>
+  <p class="lede">{strings.misc.notFoundBody}</p>
+  <p>
+    <a class="button button--primary" href="/stable/">{strings.misc.backHome}</a>
+  </p>
+</Base>

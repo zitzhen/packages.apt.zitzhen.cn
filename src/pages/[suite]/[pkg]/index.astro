@@ -1,0 +1,211 @@
+---
+/**
+ * Package detail page.
+ *
+ * Mirrors what a packages.ubuntu.com detail page tells you, in the order a
+ * reader asks for it: what is it, what does it need, how big is it, where do I
+ * get it, and where did it come from.
+ */
+import Base from '../../../layouts/Base.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import DependencyList from '../../../components/DependencyList.astro';
+import CopyButton from '../../../components/CopyButton.vue';
+import {
+  allPackages,
+  loadDetail,
+  primarySource,
+  type PackageRecord,
+} from '../../../lib/data';
+import {
+  formatBytes,
+  formatInstalledSize,
+  shortCommit,
+} from '../../../lib/format';
+import { strings } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return allPackages().map((pkg) => ({
+    params: { suite: pkg.suite, pkg: pkg.name },
+    props: { pkg },
+  }));
+}
+
+interface Props {
+  pkg: PackageRecord;
+}
+
+const { pkg } = Astro.props;
+const source = primarySource();
+const detail = loadDetail(pkg.source, pkg.name);
+const downloadUrl = `${source.url.replace(/\/$/, '')}/${pkg.filename}`;
+
+// Install command is per package so the copy button is immediately useful.
+const installCommand = `sudo apt-get update && sudo apt-get install ${pkg.name}`;
+
+const relationFields = [
+  { label: strings.package.preDepends, entries: pkg.preDepends, showEmpty: false },
+  { label: strings.package.depends, entries: pkg.depends, showEmpty: true },
+  { label: strings.package.recommends, entries: pkg.recommends, showEmpty: false },
+  { label: strings.package.suggests, entries: pkg.suggests, showEmpty: false },
+  { label: strings.package.breaks, entries: pkg.breaks, showEmpty: false },
+  { label: strings.package.replaces, entries: pkg.replaces, showEmpty: false },
+  { label: strings.package.provides, entries: pkg.provides, showEmpty: false },
+  { label: strings.package.conflicts, entries: pkg.conflicts, showEmpty: false },
+];
+
+const hasBuildFailure = pkg.build !== null && pkg.build.exitCode !== 0;
+---
+
+<Base
+  title={`${pkg.name} ${pkg.version}`}
+  description={`${pkg.name} ${pkg.version}: ${pkg.shortDescription}`}
+>
+  <Breadcrumb
+    items={[
+      { href: '/', label: 'Packages' },
+      { href: `/${source.suite}/`, label: source.suite },
+      { label: pkg.name },
+    ]}
+  />
+
+  <h1><span class="pkg-name">{pkg.name}</span></h1>
+  <p class="lede">{pkg.shortDescription}</p>
+
+  {detail.longDescription && (
+    <pre style="white-space: pre-wrap; font-family: inherit; background: none; border: 0; padding: 0; margin-block: 0 var(--space-4);">
+{detail.longDescription}
+    </pre>
+  )}
+
+  <h2>{strings.package.details}</h2>
+  <div class="table-scroll">
+    <table class="meta">
+      <tbody>
+        <tr><th scope="row">{strings.package.version}</th><td><span class="pkg-version">{pkg.version}</span></td></tr>
+        <tr><th scope="row">{strings.package.section}</th><td>{pkg.section || '—'}</td></tr>
+        <tr><th scope="row">{strings.package.priority}</th><td>{pkg.priority || '—'}</td></tr>
+        <tr><th scope="row">{strings.package.architecture}</th><td class="mono">{pkg.architecture}</td></tr>
+        {pkg.multiArch && (
+          <tr><th scope="row">{strings.package.multiArch}</th><td class="mono">{pkg.multiArch}</td></tr>
+        )}
+        <tr><th scope="row">{strings.package.maintainer}</th><td>{pkg.maintainer || '—'}</td></tr>
+        {pkg.homepage && (
+          <tr>
+            <th scope="row">{strings.package.homepage}</th>
+            <td><a href={pkg.homepage} rel="noopener">{pkg.homepage}</a></td>
+          </tr>
+        )}
+        {pkg.sourcePackage && (
+          <tr><th scope="row">{strings.package.sourcePackage}</th><td class="mono">{pkg.sourcePackage}</td></tr>
+        )}
+        <tr><th scope="row">{strings.package.installedSize}</th><td>{formatInstalledSize(pkg.installedSizeKb)}</td></tr>
+        <tr><th scope="row">{strings.package.downloadSize}</th><td>{formatBytes(pkg.debBytes)}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Relations</h2>
+  <div class="table-scroll">
+    <table class="meta">
+      <tbody>
+        {relationFields.map((field) => (
+          <DependencyList
+            label={field.label}
+            entries={field.entries}
+            showEmpty={field.showEmpty}
+          />
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>{strings.package.download}</h2>
+  <div class="code-block" style="margin-block-end: var(--space-3);">
+    <pre>{installCommand}</pre>
+    <CopyButton
+      client:idle
+      text={installCommand}
+      label={strings.install.copy}
+      copiedLabel={strings.install.copied}
+    />
+  </div>
+  <div class="table-scroll">
+    <table class="meta">
+      <tbody>
+        <tr>
+          <th scope="row">Download</th>
+          <td><code><a href={downloadUrl}>{pkg.filename.split('/').pop()}</a></code></td>
+        </tr>
+        <tr><th scope="row">{strings.package.filename}</th><td><code>{pkg.filename}</code></td></tr>
+        <tr><th scope="row">{strings.package.checksum}</th><td><code style="font-size: 0.8rem;">{pkg.sha256}</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Contents</h2>
+  <ul class="card-grid">
+    <li>
+      <a href={`/${source.suite}/${pkg.name}/filelist/`}>{strings.package.fileList}</a>
+      <div class="count">
+        {pkg.filesStatus === 'ok'
+          ? `${pkg.filesCount} ${strings.files.count}`
+          : 'unavailable'}
+      </div>
+    </li>
+    <li>
+      <a href={`/${source.suite}/${pkg.name}/changelog/`}>{strings.package.changelog}</a>
+      <div class="count">
+        {pkg.changelogStatus === 'ok' ? 'available' : pkg.changelogStatus}
+      </div>
+    </li>
+  </ul>
+
+  {pkg.build && (
+    <>
+      <h2>{strings.package.buildProvenance}</h2>
+      {hasBuildFailure && (
+        <div class="notice notice--warn">
+          <p><strong>{strings.package.buildFailed}</strong></p>
+        </div>
+      )}
+      <div class="table-scroll">
+        <table class="meta">
+          <tbody>
+            {pkg.build.upstream && (
+              <tr>
+                <th scope="row">{strings.package.upstream}</th>
+                <td><a href={pkg.build.upstream} rel="noopener">{pkg.build.upstream}</a></td>
+              </tr>
+            )}
+            {pkg.build.ref && (
+              <tr><th scope="row">Requested ref</th><td class="mono">{pkg.build.ref}</td></tr>
+            )}
+            {pkg.build.commit && (
+              <tr>
+                <th scope="row">{strings.package.builtFrom}</th>
+                <td>
+                  <code title={pkg.build.commit}>{shortCommit(pkg.build.commit)}</code>
+                </td>
+              </tr>
+            )}
+            {pkg.build.finishedAt && (
+              <tr><th scope="row">{strings.package.finished}</th><td>{pkg.build.finishedAt}</td></tr>
+            )}
+            {pkg.build.runUrl && (
+              <tr>
+                <th scope="row">{strings.package.buildRun}</th>
+                <td><a href={pkg.build.runUrl} rel="noopener">GitHub Actions</a></td>
+              </tr>
+            )}
+            {pkg.build.logUrl && (
+              <tr>
+                <th scope="row">{strings.package.buildLog}</th>
+                <td><a href={pkg.build.logUrl} rel="noopener">build log</a></td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )}
+</Base>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://packages.apt.zitzhen.cn/sitemap-index.xml

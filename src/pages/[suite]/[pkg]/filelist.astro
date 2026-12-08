@@ -1,0 +1,149 @@
+---
+/**
+ * File list page.
+ *
+ * The file list is why this site reads the .deb instead of only the index: the
+ * repository publishes no Contents file, so `apt-file`-style browsing has to be
+ * built from the archive itself.
+ *
+ * Files are grouped into a collapsible tree by directory. Every directory starts
+ * open when it holds few entries, because most packages here are small and a
+ * collapsed list would be a pointless extra click.
+ */
+import Base from '../../../layouts/Base.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import { allPackages, loadDetail, primarySource, type FileEntry, type PackageRecord } from '../../../lib/data';
+import { formatBytes } from '../../../lib/format';
+import { strings } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return allPackages().map((pkg) => ({
+    params: { suite: pkg.suite, pkg: pkg.name },
+    props: { pkg },
+  }));
+}
+
+interface Props {
+  pkg: PackageRecord;
+}
+
+const { pkg } = Astro.props;
+const source = primarySource();
+const detail = loadDetail(pkg.source, pkg.name);
+
+/**
+ * Build a directory tree from the flat path list.
+ *
+ * Entries are absolute (`/usr/bin/x`), so each path is split into segments and
+ * walked into nested maps. A map keeps insertion order, which preserves the
+ * archive's own ordering inside each directory.
+ */
+interface TreeNode {
+  name: string;
+  path: string;
+  children: Map<string, TreeNode>;
+  file: FileEntry | null;
+}
+
+const root: TreeNode = { name: '', path: '', children: new Map(), file: null };
+
+for (const file of detail.files) {
+  const segments = file.path.split('/').filter(Boolean);
+  let node = root;
+  segments.forEach((segment, index) => {
+    const isLeaf = index === segments.length - 1;
+    const path = '/' + segments.slice(0, index + 1).join('/');
+    let child = node.children.get(segment);
+    if (!child) {
+      child = { name: segment, path, children: new Map(), file: null };
+      node.children.set(segment, child);
+    }
+    if (isLeaf) child.file = file;
+    node = child;
+  });
+}
+
+const dirCount = detail.files.filter((f) => f.type === 'd').length;
+const fileCount = detail.files.length - dirCount;
+const totalBytes = detail.files.reduce((sum, f) => (f.type === 'f' ? sum + f.size : sum), 0);
+
+/**
+ * Render one node of the tree to HTML.
+ *
+ * Directories become `<details>` elements so the tree is collapsible without
+ * JavaScript; open by default when small, closed when the archive is large
+ * enough that expanding everything would bury the page.
+ */
+function renderNode(node: TreeNode): string {
+  const children = [...node.children.values()];
+
+  if (node.file?.type === 'd' || children.length > 0) {
+    const open = node.file === null || children.length <= 12 ? ' open' : '';
+    const label = node.file
+      ? `<span class="dir-marker">▸</span>${escapeHtml(node.name)}/`
+      : `${escapeHtml(node.name)}/`;
+    const inner = children.map((child) => `<li>${renderNode(child)}</li>`).join('');
+    return `<details${open}><summary>${label}</summary><ul>${inner}</ul></details>`;
+  }
+
+  if (!node.file) return '';
+
+  const file = node.file;
+  const size = file.type === 'f' ? formatBytes(file.size) : '';
+  const target = file.linkTarget
+    ? ` <span class="link-target">${escapeHtml(strings.files.symlinkTo)} ${escapeHtml(file.linkTarget)}</span>`
+    : '';
+  return `<div class="file-row"><span class="path">${escapeHtml(file.path)}${target}</span><span class="size">${size}</span></div>`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+---
+
+<Base
+  title={`File list of ${pkg.name}`}
+  description={`Files installed by the ${pkg.name} package, version ${pkg.version}.`}
+>
+  <Breadcrumb
+    items={[
+      { href: '/', label: 'Packages' },
+      { href: `/${source.suite}/`, label: source.suite },
+      { href: `/${source.suite}/${pkg.name}/`, label: pkg.name },
+      { label: strings.package.fileList },
+    ]}
+  />
+
+  <h1>{strings.files.title}</h1>
+  <p class="lede">
+    <span class="pkg-name">{pkg.name}</span>
+    <span class="pkg-version">{pkg.version}</span>
+  </p>
+
+  {detail.filesStatus !== 'ok' ? (
+    <div class="notice notice--warn">
+      <p>{strings.package.filesUnavailable}</p>
+    </div>
+  ) : detail.files.length === 0 ? (
+    <p class="muted">{strings.files.empty}</p>
+  ) : (
+    <>
+      <p class="muted" style="font-size: 0.86rem;">
+        {fileCount} files, {dirCount} directories, {formatBytes(totalBytes)} installed.
+      </p>
+
+      <div class="filelist">
+        <ul>
+          {[...root.children.values()].map((node) => (
+            <li set:html={renderNode(node)} />
+          ))}
+        </ul>
+      </div>
+    </>
+  )}
+</Base>
+

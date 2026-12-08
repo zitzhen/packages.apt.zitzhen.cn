@@ -1,0 +1,36 @@
+---
+/**
+ * Browse by section.
+ *
+ * Sections are the only classification the archive actually carries, so this is
+ * the honest "categories" page rather than an invented taxonomy.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { bySection } from '../../lib/data';
+import { plural } from '../../lib/format';
+import { strings } from '../../lib/i18n';
+
+const groups = bySection();
+---
+
+<Base
+  title={strings.nav.browse}
+  description="Browse the repository by package section."
+>
+  <Breadcrumb items={[{ href: '/', label: 'Packages' }, { label: strings.nav.browse }]} />
+
+  <h1>{strings.nav.browse}</h1>
+  <p class="lede">
+    Packages are grouped by the <code>Section</code> field their maintainers set.
+  </p>
+
+  <ul class="card-grid">
+    {[...groups.entries()].map(([section, packages]) => (
+      <li>
+        <a class="pkg-name" href={`/browse/${section}/`}>{section}</a>
+        <div class="count">{packages.length} {plural(packages.length, 'package')}</div>
+      </li>
+    ))}
+  </ul>
+</Base>

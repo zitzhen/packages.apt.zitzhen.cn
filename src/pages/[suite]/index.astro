@@ -1,0 +1,46 @@
+---
+/**
+ * Suite index: every package in the repository.
+ *
+ * This is the "all packages" view, deliberately a single table rather than a
+ * paginated or filterable list: the repository is small, and a reader looking
+ * for a name is better served by one page they can search with the browser.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PackageTable from '../../components/PackageTable.astro';
+import { allPackages, allSources, primarySource } from '../../lib/data';
+import { formatBytes, formatReleaseDate } from '../../lib/format';
+
+export function getStaticPaths() {
+  return allSources().map((source) => ({
+    params: { suite: source.suite },
+    props: { source },
+  }));
+}
+
+const source = primarySource();
+const packages = allPackages();
+const totalBytes = packages.reduce((sum, pkg) => sum + pkg.debBytes, 0);
+---
+
+<Base
+  title={`Packages in ${source.suite}`}
+  description={`All ${packages.length} packages published in the ${source.label} ${source.suite} suite.`}
+>
+  <Breadcrumb items={[{ href: '/', label: 'Packages' }, { label: source.suite }]} />
+
+  <h1>Packages in <span class="mono">{source.suite}</span></h1>
+  <p class="lede">
+    {packages.length} packages, {formatBytes(totalBytes)} total.
+    {source.release.date && <> Last published {formatReleaseDate(source.release.date)}.</>}
+  </p>
+
+  <PackageTable packages={packages} caption={`${source.label} · ${source.suite}/${source.component}/${source.arch}`} />
+
+  <p class="muted" style="font-size: 0.86rem;">
+    Dependency names that this repository does not publish link to
+    <a href="https://packages.ubuntu.com/" rel="noopener">packages.ubuntu.com</a>
+    so they are still useful.
+  </p>
+</Base>

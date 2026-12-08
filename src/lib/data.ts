@@ -12,6 +12,8 @@ import { join } from 'node:path';
 /** One binary package, as written by the collector. */
 export interface PackageRecord {
   source: string;
+  /** The suite this package is published in, used to build its URL. */
+  suite: string;
   name: string;
   version: string;
   architecture: string;

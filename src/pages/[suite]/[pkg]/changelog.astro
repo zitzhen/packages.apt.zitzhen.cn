@@ -1,0 +1,69 @@
+---
+/**
+ * Changelog page.
+ *
+ * The changelog is displayed verbatim as plain text. It is not markdown, it is
+ * not HTML, and it is authored by packagers with a fixed column layout, so
+ * "rendering" it would only lose information. An `<pre>` is the honest container.
+ */
+import Base from '../../../layouts/Base.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import { allPackages, loadDetail, primarySource, type PackageRecord } from '../../../lib/data';
+import { strings } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return allPackages().map((pkg) => ({
+    params: { suite: pkg.suite, pkg: pkg.name },
+    props: { pkg },
+  }));
+}
+
+interface Props {
+  pkg: PackageRecord;
+}
+
+const { pkg } = Astro.props;
+const source = primarySource();
+const detail = loadDetail(pkg.source, pkg.name);
+const changelog = detail.changelog;
+---
+
+<Base
+  title={`Changelog of ${pkg.name}`}
+  description={`Changelog for the ${pkg.name} package, version ${pkg.version}.`}
+>
+  <Breadcrumb
+    items={[
+      { href: '/', label: 'Packages' },
+      { href: `/${source.suite}/`, label: source.suite },
+      { href: `/${source.suite}/${pkg.name}/`, label: pkg.name },
+      { label: strings.package.changelog },
+    ]}
+  />
+
+  <h1>{strings.package.changelog}</h1>
+  <p class="lede">
+    <span class="pkg-name">{pkg.name}</span>
+    <span class="pkg-version">{pkg.version}</span>
+  </p>
+
+  {changelog.status === 'missing' || changelog.status === 'unavailable' ? (
+    <div class="notice">
+      <p>{strings.package.changelogMissing}</p>
+    </div>
+  ) : (
+    <>
+      {changelog.path && (
+        <p class="muted" style="font-size: 0.82rem;">
+          From <code>{changelog.path}</code>
+        </p>
+      )}
+      {changelog.truncated && (
+        <div class="notice notice--warn">
+          <p>{strings.package.changelogTruncated}</p>
+        </div>
+      )}
+      <pre class="changelog">{changelog.text}</pre>
+    </>
+  )}
+</Base>

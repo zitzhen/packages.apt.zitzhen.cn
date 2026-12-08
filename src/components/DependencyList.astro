@@ -1,0 +1,77 @@
+---
+/**
+ * A relation field (Depends, Recommends, …) as a list.
+ *
+ * Dependencies are split into two kinds, because this repository only publishes
+ * six packages while most dependencies are ordinary distribution packages:
+ *
+ *   - a name the repository publishes becomes an internal link;
+ *   - anything else is plain text with an outbound search link.
+ *
+ * Rendering every dependency as a link to a local page would produce a page full
+ * of 404s (`libc6`, `libqt5gui5t64`, …), which is worse than no link at all.
+ */
+import { knownNames } from '../lib/data';
+import { relationName } from '../lib/format';
+import { strings } from '../lib/i18n';
+
+interface Props {
+  label: string;
+  entries: string[];
+  /** Show "None" instead of nothing when the field is empty. */
+  showEmpty?: boolean;
+}
+
+const { label, entries, showEmpty = false } = Astro.props;
+
+const known = knownNames();
+
+// `a | b` is one requirement with two ways to satisfy it; keep the group intact
+// so the reader sees the choice rather than a flat list of unrelated names.
+const groups = entries.map((entry) => entry.split('|').map((part) => part.trim()).filter(Boolean));
+
+const ubuntuSearch = (name: string) =>
+  `https://packages.ubuntu.com/search?keywords=${encodeURIComponent(name)}`;
+---
+
+{entries.length > 0 || showEmpty ? (
+  <tr>
+    <th scope="row">{label}</th>
+    <td>
+      {groups.length === 0 ? (
+        <span class="muted">{strings.package.noDependencies}</span>
+      ) : (
+        <ul style="margin: 0; padding-inline-start: 1.1em;">
+          {groups.map((group) => (
+            <li>
+              {group.map((part, index) => {
+                const name = relationName(part);
+                const constraint = part.includes('(')
+                  ? part.slice(part.indexOf('(')).replace(/^\(|\)$/g, '')
+                  : '';
+                return (
+                  <>
+                    {index > 0 && <span class="muted"> | </span>}
+                    {known.has(name) ? (
+                      <a class="pkg-name" href={`/stable/${name}/`}>{name}</a>
+                    ) : (
+                      <a
+                        class="pkg-name"
+                        href={ubuntuSearch(name)}
+                        rel="noopener"
+                        title={`${name} ${strings.package.notInRepository}`}
+                      >
+                        {name}
+                      </a>
+                    )}
+                    {constraint && <span class="muted"> ({constraint})</span>}
+                  </>
+                );
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </td>
+  </tr>
+) : null}

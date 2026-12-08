@@ -1,0 +1,83 @@
+---
+/**
+ * Install instructions.
+ *
+ * Three commands a reader can copy in order. The commands are derived from the
+ * repository configuration, so changing the URL or suite in sources.json updates
+ * this page rather than leaving stale text behind.
+ */
+import Base from '../layouts/Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import CopyButton from '../components/CopyButton.vue';
+import { primarySource } from '../lib/data';
+import { strings } from '../lib/i18n';
+
+const source = primarySource();
+const baseUrl = source.url.replace(/\/$/, '');
+
+const keyCommand = `sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL ${baseUrl}/apt-key.asc -o /etc/apt/keyrings/${source.id}.asc`;
+
+const sourceCommand = `echo "deb [signed-by=/etc/apt/keyrings/${source.id}.asc] ${baseUrl} ${source.suite} ${source.component}" \\
+  | sudo tee /etc/apt/sources.list.d/${source.id}.list`;
+
+const installCommand = `sudo apt-get update
+sudo apt-get install <package-name>`;
+
+const blocks = [
+  { title: strings.install.step1, command: keyCommand, note: strings.install.keyNote },
+  { title: strings.install.step2, command: sourceCommand, note: null },
+  { title: strings.install.step3, command: installCommand, note: null },
+];
+---
+
+<Base
+  title={strings.install.title}
+  description={`Add the ${source.label} apt repository and install its packages.`}
+>
+  <Breadcrumb items={[{ href: '/', label: 'Packages' }, { label: strings.nav.install }]} />
+
+  <h1>{strings.install.title}</h1>
+  <p class="lede">{strings.install.lede}</p>
+
+  <table class="meta">
+    <tbody>
+      <tr><th scope="row">{strings.misc.repository}</th><td><a href={baseUrl}>{baseUrl}</a></td></tr>
+      <tr><th scope="row">{strings.misc.suite}</th><td class="mono">{source.suite}</td></tr>
+      <tr><th scope="row">{strings.misc.component}</th><td class="mono">{source.component}</td></tr>
+      <tr><th scope="row">{strings.misc.architecture}</th><td class="mono">{source.arch}</td></tr>
+      <tr><th scope="row">Signing key</th><td><a href={`${baseUrl}/apt-key.asc`}>{baseUrl}/apt-key.asc</a></td></tr>
+    </tbody>
+  </table>
+
+  {blocks.map((block, index) => (
+    <>
+      <h2>{index + 1}. {block.title}</h2>
+      {block.note && <p class="muted" style="font-size: 0.88rem;">{block.note}</p>}
+      <div class="code-block">
+        <pre>{block.command}</pre>
+        <CopyButton
+          client:idle
+          text={block.command}
+          label={strings.install.copy}
+          copiedLabel={strings.install.copied}
+        />
+      </div>
+    </>
+  ))}
+
+  <div class="notice">
+    <p>
+      <strong>Note</strong> — the <code>signed-by</code> option scopes the key to
+      this repository. Adding it to the system keyring instead would trust it for
+      every repository on the machine.
+    </p>
+  </div>
+
+  <h2>Removing the repository</h2>
+  <div class="code-block">
+    <pre>{`sudo rm -f /etc/apt/sources.list.d/${source.id}.list
+sudo rm -f /etc/apt/keyrings/${source.id}.asc
+sudo apt-get update`}</pre>
+  </div>
+</Base>

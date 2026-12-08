@@ -1,0 +1,42 @@
+---
+/**
+ * One section: every package whose `Section` field matches.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PackageTable from '../../components/PackageTable.astro';
+import { bySection } from '../../lib/data';
+import { strings } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return [...bySection().entries()].map(([section, packages]) => ({
+    params: { section },
+    props: { section, packages },
+  }));
+}
+
+interface Props {
+  section: string;
+  packages: ReturnType<typeof bySection> extends Map<string, infer V> ? V : never;
+}
+
+const { section, packages } = Astro.props;
+---
+
+<Base
+  title={`Section ${section}`}
+  description={`Packages in the ${section} section of this repository.`}
+>
+  <Breadcrumb
+    items={[
+      { href: '/', label: 'Packages' },
+      { href: '/browse/', label: strings.nav.browse },
+      { label: section },
+    ]}
+  />
+
+  <h1>Section <span class="mono">{section}</span></h1>
+  <p class="lede">{packages.length} packages in this section.</p>
+
+  <PackageTable packages={packages} showSection={false} caption={`Section ${section}`} />
+</Base>
