@@ -29,6 +29,7 @@ VALID_CHANGELOG_STATUS = {"ok", "missing", "truncated", "unavailable"}
 
 REQUIRED_PACKAGE_FIELDS = (
     "source",
+    "suite",
     "name",
     "version",
     "architecture",

@@ -14,7 +14,11 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "python3 -m pytest collector/tests -q"
+    "check:budget": "node scripts/check-budget.mjs",
+    "check:links": "node scripts/check-links.mjs",
+    "validate": "python3 collector/validate.py data",
+    "test": "python3 -m pytest collector/tests -q",
+    "verify": "npm run test && npm run validate && npm run build && npm run check:budget && npm run check:links"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.2",

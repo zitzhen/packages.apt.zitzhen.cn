@@ -308,6 +308,9 @@ def build_package_record(
     """Combine index metadata, archive metadata and provenance into one record."""
     record = {
         "source": source.id,
+        # The URL scheme is /<suite>/<pkg>/, so the suite travels with the record
+        # instead of being looked up from the source on every page.
+        "suite": source.suite,
         "name": entry.name,
         "version": entry.version,
         "architecture": entry.architecture,

@@ -232,6 +232,7 @@ def test_build_package_record_keeps_provenance_optional() -> None:
 
     class Source:
         id = "zgs"
+        suite = "stable"
 
     details = {"files": [], "filesStatus": "ok", "changelog": {"status": "ok"}}
     record = build_package_record(entry, Source(), details, None)
