@@ -1,0 +1,55 @@
+Package: calamares-settings-zhento-common
+Source: calamares-settings-ubuntu
+Version: 2:1.0.1
+Architecture: amd64
+Maintainer: Lubuntu Developers <lubuntu-devel@lists.ubuntu.com>
+Installed-Size: 12712
+Depends: calamares (>= 3.3.13-0ubuntu4), calamares-settings-zhento-common-data (= 2:1.0.1), cryptsetup, kdialog, keyutils, libglib2.0-bin, squashfs-tools, sudo, libc6 (>= 2.34)
+Provides: calamares-settings-ubuntu-common (= 2:1.0.1)
+Filename: pool/main/c/calamares-settings-zhento-common/calamares-settings-zhento-common_1.0.1_amd64.deb
+Size: 3582914
+SHA256: cfc84c92d74c3325d3a9e8ddd591699f54d7aea6a115fac14267469427dc10f8
+Section: devel
+Priority: optional
+Homepage: https://code.launchpad.net/~ubuntu-qt-code/+git/calamares-settings-ubuntu
+Description: Common Calamares Settings
+ This package contains the common Calamares settings for all flavors.
+ There is also a automirror Python script to set sources based on
+ geolocation.
+ .
+ Common settings for all Ubuntu flavors.
+
+Package: ddm-sync
+Version: 0.1.2-1
+Architecture: amd64
+Maintainer: Oliver Lin <oliver@liuxiaozhen.dev>
+Installed-Size: 528
+Depends: libc6 (>= 2.39), libqt5gui5t64 (>= 5.2.0) | libqt5gui5-gles (>= 5.2.0), pkexec | policykit-1
+Filename: pool/main/d/ddm-sync/ddm-sync_0.1.2-1_amd64.deb
+Size: 209910
+SHA256: 00a690820ae225f7bddc343f48657809e0b3e56e64d9c4400ffebb7de663531e
+Section: utils
+Priority: optional
+Homepage: https://github.com/Iamliuxiaozhen/ddm-sync
+Description: synchronize display-manager monitor layouts
+ ddm-sync copies the current user's desktop display layout to installed
+ display-manager accounts such as SDDM, GDM3, and GDM.
+ .
+ It uses PolicyKit only for the privileged copy operation under /var/lib.
+
+Package: win12-desktop
+Version: 0.3.4-1~ubuntu26.04.1
+Architecture: amd64
+Maintainer: Oliver Lin <oliver@liuxiaozhen.dev>
+Installed-Size: 19354
+Depends: libc6 (>= 2.39), libgtk-3-0t64 (>= 3.21.5), iputils-ping
+Filename: pool/main/w/win12-desktop/win12-desktop_0.3.4-1~ubuntu26.04.1_amd64.deb
+Size: 9292260
+SHA256: 5fd0cedb41277aebca103ddca2c7bfbb95d047a8419d79ecfcc9689b183e6307
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/win12-online/win12-desktop
+Description: Windows 12-like desktop environment for Linux
+ Win12 Desktop is the standalone desktop client for the Win12 Online
+ web project.
