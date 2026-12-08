@@ -1,0 +1,34 @@
+{
+  "site": {
+    "title": "ZGS Packages",
+    "shortTitle": "ZGS",
+    "baseUrl": "https://packages.apt.zitzhen.cn",
+    "locale": "en"
+  },
+  "sources": [
+    {
+      "id": "zgs",
+      "enabled": true,
+      "url": "https://apt.zitzhen.cn",
+      "label": "ZGS",
+      "origin": "ZIT Studio",
+      "suite": "stable",
+      "component": "main",
+      "arch": "amd64",
+      "logIndex": "https://apt.zitzhen.cn/log/",
+      "logRunsToScan": 30
+    },
+    {
+      "id": "kzhento",
+      "enabled": false,
+      "url": "https://apt.kzhento.zitzhen.cn",
+      "label": "kzhento",
+      "origin": "ZIT Studio",
+      "suite": "stable",
+      "component": "main",
+      "arch": "amd64",
+      "logIndex": "https://apt.kzhento.zitzhen.cn/log/",
+      "logRunsToScan": 30
+    }
+  ]
+}
