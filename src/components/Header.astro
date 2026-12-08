@@ -1,0 +1,56 @@
+---
+/**
+ * Site header.
+ *
+ * The search field is a plain GET form rather than a component: it works with no
+ * JavaScript and navigates to the search page, which is the only page that loads
+ * a search index.
+ */
+import { strings } from '../lib/i18n';
+
+const path = Astro.url.pathname;
+
+// The same page is reachable at several prefixes; highlight on the first segment
+// so a package page still highlights "All packages".
+const isCurrent = (prefix: string): boolean => {
+  if (prefix === '/') return path === '/';
+  return path === prefix || path.startsWith(`${prefix}/`);
+};
+
+const links = [
+  { href: '/', label: strings.nav.home },
+  { href: '/stable/', label: strings.nav.allPackages },
+  { href: '/browse/', label: strings.nav.browse },
+  { href: '/install/', label: strings.nav.install },
+  { href: '/about/', label: strings.nav.about },
+];
+---
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="site-header__brand" href="/">
+      {strings.siteName}
+      <small>apt.zitzhen.cn</small>
+    </a>
+
+    <nav class="site-header__nav" aria-label="Main">
+      {links.map((link) => (
+        <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+          {link.label}
+        </a>
+      ))}
+    </nav>
+
+    <form class="site-header__search" action="/search/" method="get" role="search">
+      <label class="sr-only" for="site-search">Search packages</label>
+      <input
+        id="site-search"
+        type="search"
+        name="q"
+        placeholder={strings.searchPlaceholder}
+        autocomplete="off"
+      />
+      <button type="submit">{strings.search}</button>
+    </form>
+  </div>
+</header>

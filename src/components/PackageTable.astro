@@ -1,0 +1,63 @@
+---
+/**
+ * The dense package table used on every listing page.
+ *
+ * This is the primary information vessel of the site, modelled on
+ * packages.ubuntu.com's tables: name, version, size, description, with the
+ * package name monospaced so a long name stays scannable.
+ */
+import { plural } from '../lib/format';
+import type { PackageRecord } from '../lib/data';
+import { strings } from '../lib/i18n';
+
+interface Props {
+  packages: PackageRecord[];
+  /** Omit the section column when the page is already grouped by section. */
+  showSection?: boolean;
+  /** Caption for the table, describing what it lists. */
+  caption?: string;
+}
+
+const { packages, showSection = true, caption } = Astro.props;
+
+// Links always go through the source the record came from, so a future
+// multi-source site keeps working without touching this component.
+const hrefFor = (pkg: PackageRecord) => `/${pkg.source}/${pkg.name}/`;
+---
+
+<div class="table-scroll">
+  <table class="grid">
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      <tr>
+        <th scope="col">Package</th>
+        <th scope="col">Version</th>
+        {showSection && <th scope="col">Section</th>}
+        <th scope="col" class="num">Size</th>
+        <th scope="col">Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      {packages.map((pkg) => (
+        <tr>
+          <td>
+            <a class="pkg-name" href={hrefFor(pkg)}>{pkg.name}</a>
+            {pkg.essential && <span class="badge" title="Essential package">essential</span>}
+          </td>
+          <td><span class="pkg-version">{pkg.version}</span></td>
+          {showSection && (
+            <td>
+              <a href={`/browse/${pkg.section || 'misc'}/`}>{pkg.section || 'misc'}</a>
+            </td>
+          )}
+          <td class="num nowrap">{Math.round(pkg.debBytes / 1024)} KB</td>
+          <td>{pkg.shortDescription}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<p class="muted" style="font-size: 0.82rem; margin-block-start: var(--space-2);">
+  {packages.length} {plural(packages.length, strings.misc.package)}
+</p>

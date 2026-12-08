@@ -1,0 +1,55 @@
+---
+/**
+ * The single page shell.
+ *
+ * Keeps the document head, the site header with its always-available search
+ * field, and the footer. Every page in the site renders through this, so the
+ * navigation and metadata stay consistent without duplication.
+ */
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+import { strings } from '../lib/i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Skip the sitemap entry for error pages. */
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = strings.home.lede,
+  noindex = false,
+} = Astro.props;
+
+const siteTitle = strings.siteName;
+const pageTitle = title ? `${title} · ${siteTitle}` : siteTitle;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -1,0 +1,36 @@
+---
+/**
+ * Breadcrumb trail.
+ *
+ * Rendered as an ordered list so the hierarchy is available to screen readers,
+ * with the last item marked as the current page. Callers pass already-localised
+ * labels; this component only handles structure.
+ */
+interface Item {
+  href?: string;
+  label: string;
+}
+
+interface Props {
+  items: Item[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    {items.map((item, index) => {
+      const isLast = index === items.length - 1;
+      return (
+        <li>
+          {item.href && !isLast ? (
+            <a href={item.href}>{item.label}</a>
+          ) : (
+            <span aria-current={isLast ? 'page' : undefined}>{item.label}</span>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</nav>

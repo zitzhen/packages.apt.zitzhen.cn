@@ -1,0 +1,120 @@
+---
+/**
+ * Home page.
+ *
+ * Answers three questions in order: what is this repository, what is in it, and
+ * how do I add it. No JavaScript: the search field is a GET form in the header.
+ */
+import Base from '../layouts/Base.astro';
+import PackageTable from '../components/PackageTable.astro';
+import { allPackages, bySection, loadSummary, primarySource, totals } from '../lib/data';
+import { formatBytes, formatGeneratedAt, formatReleaseDate, plural } from '../lib/format';
+import { strings } from '../lib/i18n';
+
+const summary = loadSummary();
+const source = primarySource();
+const packages = allPackages();
+const sectionGroups = bySection();
+const stats = totals();
+const suitePath = `/${source.suite}/`;
+
+// Newest first for the "recently built" strip; a package without provenance
+// sorts last rather than disappearing.
+const recentlyBuilt = [...packages]
+  .filter((pkg) => pkg.build?.finishedAt)
+  .sort((a, b) => (b.build!.finishedAt ?? '').localeCompare(a.build!.finishedAt ?? ''))
+  .slice(0, 5);
+---
+
+<Base title={undefined} description={strings.home.lede}>
+  <h1>{strings.home.title}</h1>
+  <p class="lede">{strings.home.lede}</p>
+
+  <dl class="stats">
+    <div>
+      <dt>Packages</dt>
+      <dd>{stats.packages}</dd>
+    </div>
+    <div>
+      <dt>Sections</dt>
+      <dd>{stats.sections}</dd>
+    </div>
+    <div>
+      <dt>Repository size</dt>
+      <dd>{formatBytes(stats.bytes)}</dd>
+    </div>
+    <div>
+      <dt>Suite</dt>
+      <dd class="mono">{source.suite}/{source.component}/{source.arch}</dd>
+    </div>
+  </dl>
+
+  <p>
+    <a class="button button--primary" href={suitePath}>{strings.home.viewAll}</a>
+    <a class="button" href="/install/">{strings.home.addRepository}</a>
+  </p>
+
+  <h2>Packages</h2>
+  <PackageTable packages={packages} caption={`All ${packages.length} packages in ${source.label}`} />
+
+  <h2>{strings.home.browseBySection}</h2>
+  <ul class="card-grid">
+    {[...sectionGroups.entries()].map(([section, bucket]) => (
+      <li>
+        <a class="pkg-name" href={`/browse/${section}/`}>{section}</a>
+        <div class="count">{bucket.length} {plural(bucket.length, 'package')}</div>
+      </li>
+    ))}
+  </ul>
+
+  {recentlyBuilt.length > 0 && (
+    <>
+      <h2>{strings.home.recentlyBuilt}</h2>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th scope="col">Package</th>
+              <th scope="col">Version</th>
+              <th scope="col">Built</th>
+              <th scope="col">Upstream commit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentlyBuilt.map((pkg) => (
+              <tr>
+                <td><a class="pkg-name" href={`/${pkg.source}/${pkg.name}/`}>{pkg.name}</a></td>
+                <td><span class="pkg-version">{pkg.version}</span></td>
+                <td class="nowrap">{pkg.build?.finishedAt ?? '—'}</td>
+                <td>
+                  {pkg.build?.commit ? (
+                    <code title={pkg.build.commit}>{pkg.build.commit.slice(0, 10)}</code>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )}
+
+  <h2>Repository</h2>
+  <table class="meta">
+    <tbody>
+      <tr><th scope="row">URL</th><td><a href={source.url}>{source.url}</a></td></tr>
+      <tr><th scope="row">Suite</th><td class="mono">{source.suite}</td></tr>
+      <tr><th scope="row">Component</th><td class="mono">{source.component}</td></tr>
+      <tr><th scope="row">Architecture</th><td class="mono">{source.arch}</td></tr>
+      <tr><th scope="row">Origin</th><td>{source.release.origin || '—'}</td></tr>
+      <tr><th scope="row">Label</th><td>{source.release.label || '—'}</td></tr>
+      <tr><th scope="row">Release date</th><td>{formatReleaseDate(source.release.date)}</td></tr>
+      <tr>
+        <th scope="row">{strings.misc.generated}</th>
+        <td><time datetime={summary.generatedAt}>{formatGeneratedAt(summary.generatedAt)}</time></td>
+      </tr>
+    </tbody>
+  </table>
+</Base>

@@ -1,0 +1,30 @@
+---
+/**
+ * Site footer.
+ *
+ * Links to the two things a package user actually needs when something looks
+ * wrong: the raw repository and the build logs.
+ */
+import { strings } from '../lib/i18n';
+import { allSources, loadSummary } from '../lib/data';
+import { formatGeneratedAt } from '../lib/format';
+
+const summary = loadSummary();
+const source = allSources()[0];
+const logged = source?.url ? `${source.url.replace(/\/$/, '')}/log/` : null;
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>
+      {strings.tagline} ·
+      <a href={source?.url ?? '/'}>{source?.url ?? 'repository'}</a>
+      {logged && <> · <a href={logged}>Build logs</a></>}
+    </p>
+    <p>
+      {strings.misc.generated}
+      <time datetime={summary.generatedAt}>{formatGeneratedAt(summary.generatedAt)}</time>.
+      Package metadata is read from the repository's own indexes.
+    </p>
+  </div>
+</footer>
