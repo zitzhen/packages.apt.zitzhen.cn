@@ -83,7 +83,7 @@ const recentlyBuilt = [...packages]
           <tbody>
             {recentlyBuilt.map((pkg) => (
               <tr>
-                <td><a class="pkg-name" href={`/${pkg.source}/${pkg.name}/`}>{pkg.name}</a></td>
+                <td><a class="pkg-name" href={`/${pkg.suite}/${pkg.name}/`}>{pkg.name}</a></td>
                 <td><span class="pkg-version">{pkg.version}</span></td>
                 <td class="nowrap">{pkg.build?.finishedAt ?? '—'}</td>
                 <td>

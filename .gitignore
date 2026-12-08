@@ -27,3 +27,6 @@ __pycache__/
 
 # Wrangler (deploy artifacts, never committed)
 .wrangler/
+
+# Local preview harness (screenshots, Playwright)
+.preview/
