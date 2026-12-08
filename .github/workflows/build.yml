@@ -1,0 +1,99 @@
+name: Build
+
+# The site is generated from the live apt repository, so it needs rebuilding when
+# the repository changes rather than when this repository does. A schedule covers
+# new packages; manual dispatch covers an immediate publish.
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Every six hours. Publishing an apt repository is a manual action upstream,
+    # so a tighter schedule would only re-download unchanged packages.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Collect, build, verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          python3 -m pip install --quiet pytest
+
+      - name: Run collector tests
+        run: python3 -m pytest collector/tests -q
+
+      # dpkg-deb is present on the runner by default; assert it so a future
+      # image change fails here with a clear message rather than mid-collect.
+      - name: Check packaging tools
+        run: |
+          command -v dpkg-deb || { echo "dpkg-deb is required to read package contents"; exit 1; }
+
+      # Key the cache on the Packages index digest: an unchanged index means
+      # unchanged packages, so the downloads are skipped entirely. The digest is
+      # read from the repository rather than this repository's own contents,
+      # which is what makes the key stable across runs.
+      - name: Read the Packages index digest
+        id: index
+        run: |
+          url="$(python3 -c "import json;print(json.load(open('config/sources.json'))['sources'][0]['url'].rstrip('/'))")"
+          suite="$(python3 -c "import json;print(json.load(open('config/sources.json'))['sources'][0]['suite'])")"
+          component="$(python3 -c "import json;print(json.load(open('config/sources.json'))['sources'][0]['component'])")"
+          arch="$(python3 -c "import json;print(json.load(open('config/sources.json'))['sources'][0]['arch'])")"
+          digest="$(curl -fsSL "$url/dists/$suite/$component/binary-$arch/Packages" | sha256sum | cut -d' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Restore package cache
+        uses: actions/cache@v4
+        with:
+          path: data/.cache
+          key: debs-${{ steps.index.outputs.digest }}
+          restore-keys: |
+            debs-
+
+      - name: Collect package data
+        run: npm run collect
+
+      - name: Validate collected data
+        run: npm run validate
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Check the performance budget
+        run: npm run check:budget
+
+      - name: Check internal links
+        run: npm run check:links
+
+      # Deploying is left to the hosting provider's own integration or to a
+      # deploy step added here. The artefact below is what gets published.
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 7
